@@ -1,0 +1,31 @@
+[project]
+name = "frameweave"
+version = "1.1.0"
+description = "帧序 · 用中文分镜剪辑本地视频"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi>=0.120,<1",
+    "uvicorn>=0.34,<1",
+    "numpy>=2.1,<3",
+    "pillow>=11.3,<14",
+    "onnxruntime>=1.21,<2",
+    "tokenizers>=0.21,<1",
+    "scipy>=1.15,<2",
+    "ifaddr>=0.2,<1",
+    "segno>=1.6,<2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<10", "httpx>=0.28,<1", "ruff>=0.12,<1"]
+
+[project.optional-dependencies]
+director = ["mlx-vlm==0.8.6; sys_platform == 'darwin' and platform_machine == 'arm64'"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 105
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
