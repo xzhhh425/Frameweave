@@ -125,7 +125,7 @@ def test_code_and_session_expiry_attempt_limit_stop_and_restart(tmp_path, monkey
                 assert new_phone.get("/api/projects").status_code == 401
 
 
-def test_https_and_no_downgrade_on_invalid_cert(tmp_path, monkeypatch):
+def test_https_and_no_downgrade_on_invalid_cert(tmp_path, monkeypatch, caplog):
     key, cert, conf = (tmp_path / n for n in ("key.pem", "cert.pem", "test.cnf"))
     monkeypatch.setenv("FRAMEWEAVE_TLS_CERT", str(cert))
     monkeypatch.setenv("FRAMEWEAVE_TLS_KEY", str(key))
@@ -164,3 +164,8 @@ def test_https_and_no_downgrade_on_invalid_cert(tmp_path, monkeypatch):
             paired = phone.post("/api/pair", json={"code": link["code"]})
             assert paired.status_code == 200 and "Secure" in paired.headers["set-cookie"]
             assert phone.get("/api/projects").status_code == 200
+            # The idle HTTPS client won't answer TLS shutdown until its next read.
+            assert host.delete("/api/devices").json()["count"] == 0
+            assert "timeout graceful shutdown exceeded" not in caplog.text
+            with pytest.raises(httpx.TransportError):
+                phone.get("/api/projects")

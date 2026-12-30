@@ -50,6 +50,30 @@ class CompanionServer(uvicorn.Server):
         # The primary server already owns SIGINT/SIGTERM and the app lifespan.
         return nullcontext()
 
+    async def startup(self, sockets=None):
+        if not self.config.ssl or not sockets:
+            return await super().startup(sockets)
+
+        # Uvicorn doesn't expose asyncio's TLS shutdown timeout. An idle client
+        # can otherwise hold the shared listener open after all responses finish.
+        await self.lifespan.startup()
+
+        def protocol():
+            return self.config.http_protocol_class(
+                config=self.config, server_state=self.server_state, app_state=self.lifespan.state
+            )
+
+        (sock,) = sockets
+        listener = await asyncio.get_running_loop().create_server(
+            protocol,
+            sock=sock,
+            ssl=self.config.ssl,
+            ssl_shutdown_timeout=0.5,
+            backlog=self.config.backlog,
+        )
+        self.servers = [listener]
+        self.started = True
+
 
 class Devices:
     def __init__(self, api: FastAPI, store: Store, jobs: Jobs, port: int = 8737):
